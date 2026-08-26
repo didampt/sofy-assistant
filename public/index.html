@@ -331,7 +331,7 @@ async function loadHealth() {
     <div class="card row">
       <div class="muted">${l.log_date?.slice(0,10)} · ${l.metric}</div>
       <div style="font-weight:600">${l.value_num ?? l.value_text ?? ''}</div>
-    </div>`).join('') || '<p class="muted">Aucune donnée pour l\\'instant.</p>';
+    </div>`).join('') || '<p class="muted">Aucune donnée pour l\'instant.</p>';
 }
 $('#health-add').onclick = async () => {
   const metric = $('#health-metric').value;
