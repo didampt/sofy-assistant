@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Sofy Assistant</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23131726'/%3E%3Ctext x='50' y='66' font-size='54' text-anchor='middle' fill='%238FA0FF' font-family='sans-serif'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#131726; --ink-soft:#5A6072; --paper:#F6F7FB; --card:#FFFFFF;
+  --accent:#2B4BF2; --accent-soft:#EBEEFE;
+  --ok:#0FA968; --warn:#E8A013; --danger:#E5484D;
+  --line:#E5E8F1; --r:14px; --shadow:0 1px 2px rgba(19,23,38,.05),0 8px 24px rgba(19,23,38,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Inter',sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif}
+button{font-family:inherit;cursor:pointer;border:none}
+input,select,textarea{font-family:inherit;font-size:15px}
+
+/* ---------- Login ---------- */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:36px 28px;max-width:340px;width:100%}
+.login-card h1{font-size:22px;margin-bottom:6px}
+.login-card p{color:var(--ink-soft);font-size:13px;margin-bottom:20px}
+.field{width:100%;padding:13px 15px;border:1.5px solid var(--line);border-radius:11px;background:#FBFBFE;margin-bottom:12px;transition:.15s}
+.field:focus{outline:none;border-color:var(--accent);background:#fff;box-shadow:0 0 0 4px var(--accent-soft)}
+.btn{width:100%;padding:13px;border-radius:11px;background:var(--accent);color:#fff;font-weight:600;font-size:14px}
+.btn:hover{opacity:.92}
+.err{color:var(--danger);font-size:13px;margin-top:8px;display:none}
+
+/* ---------- App shell ---------- */
+#app{display:none;min-height:100vh}
+.app{display:flex;flex-direction:column;min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid var(--line);background:var(--card)}
+.brand{font-family:'Space Grotesk';font-weight:700;font-size:18px}
+.brand span{color:var(--accent)}
+.logout{font-size:13px;color:var(--ink-soft);background:none}
+.main{flex:1;padding:20px;max-width:720px;margin:0 auto;width:100%;padding-bottom:88px}
+.view{display:none}
+.view.on{display:block;animation:fade .2s ease}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.view h2{font-size:20px;margin-bottom:14px}
+
+/* ---------- Tab bar (mobile-first, bottom) ---------- */
+.tabbar{position:fixed;bottom:0;left:0;right:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 2px;background:none;color:var(--ink-soft);border-radius:10px;font-size:11px;font-weight:600}
+.tab-btn .ic{font-size:18px}
+.tab-btn.active{color:var(--accent)}
+
+/* ---------- Cards / lists ---------- */
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.muted{color:var(--ink-soft);font-size:13px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600}
+
+/* ---------- Chat ---------- */
+#chat-log{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+.msg{max-width:82%;padding:11px 14px;border-radius:14px;font-size:14px;white-space:pre-wrap}
+.msg.user{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.msg.assistant{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chat-input{display:flex;gap:8px;position:sticky;bottom:76px}
+.chat-input input{flex:1}
+.chat-input button{padding:0 18px;border-radius:11px;background:var(--accent);color:#fff;font-weight:600}
+
+.form-grid{display:grid;gap:10px;margin-bottom:6px}
+.form-grid .btn{width:auto;padding:11px 18px}
+</style>
+</head>
+<body>
+
+<div id="login">
+  <div class="login-card">
+    <h1>Sofy Assistant</h1>
+    <p>Accès personnel — Didier Ampiot</p>
+    <input class="field" id="password" type="password" placeholder="Mot de passe" autofocus>
+    <button class="btn" id="login-btn">Se connecter</button>
+    <div class="err" id="login-err"></div>
+  </div>
+</div>
+
+<div id="app">
+  <div class="app">
+    <div class="topbar">
+      <div class="brand">Sofy<span>Assistant</span></div>
+      <button class="logout" id="logout-btn">Déconnexion</button>
+    </div>
+
+    <div class="main">
+
+      <!-- CHAT -->
+      <div class="view on" id="view-chat">
+        <h2>Chat</h2>
+        <div id="chat-log"></div>
+        <div class="chat-input">
+          <input class="field" id="chat-input" placeholder="Écris un message…">
+          <button id="chat-send">Envoyer</button>
+        </div>
+      </div>
+
+      <!-- BUDGET -->
+      <div class="view" id="view-budget">
+        <h2>Budget</h2>
+        <div class="card row">
+          <div>
+            <div class="muted">Solde (transactions chargées)</div>
+            <div id="budget-balance" style="font-size:24px;font-weight:700">—</div>
+          </div>
+          <span class="pill" id="budget-count">0 mvts</span>
+        </div>
+        <div class="card">
+          <div class="muted" style="margin-bottom:8px">Ajouter une dépense/recette</div>
+          <div class="form-grid">
+            <input class="field" id="tx-date" type="date">
+            <input class="field" id="tx-label" placeholder="Libellé">
+            <input class="field" id="tx-amount" type="number" step="0.01" placeholder="Montant (négatif = dépense)">
+            <input class="field" id="tx-entity" placeholder="Entité (Sofy / Optima France / Optima Holding / Perso)">
+            <button class="btn" id="tx-add">Ajouter</button>
+          </div>
+        </div>
+        <div id="tx-list"></div>
+      </div>
+
+      <!-- AGENDA -->
+      <div class="view" id="view-agenda">
+        <h2>Agenda</h2>
+        <div class="card">
+          <div class="muted" style="margin-bottom:8px">Nouvel événement</div>
+          <div class="form-grid">
+            <input class="field" id="ev-title" placeholder="Titre">
+            <input class="field" id="ev-start" type="datetime-local">
+            <input class="field" id="ev-location" placeholder="Lieu (optionnel)">
+            <button class="btn" id="ev-add">Ajouter</button>
+          </div>
+        </div>
+        <div id="agenda-list"></div>
+      </div>
+
+      <!-- SANTÉ -->
+      <div class="view" id="view-sante">
+        <h2>Santé</h2>
+        <p class="muted" style="margin-bottom:14px">Usage strictement personnel — jamais partagé.</p>
+        <div class="card">
+          <div class="form-grid">
+            <select class="field" id="health-metric">
+              <option value="poids">Poids (kg)</option>
+              <option value="sommeil_h">Sommeil (h)</option>
+              <option value="humeur">Humeur (1-10)</option>
+              <option value="sport">Sport (minutes)</option>
+              <option value="note_libre">Note libre</option>
+            </select>
+            <input class="field" id="health-value" placeholder="Valeur">
+            <button class="btn" id="health-add">Enregistrer</button>
+          </div>
+        </div>
+        <div id="health-list"></div>
+      </div>
+
+      <!-- ACTUALITÉ -->
+      <div class="view" id="view-actu">
+        <h2>Actualité</h2>
+        <div class="card">
+          <div class="form-grid">
+            <input class="field" id="search-q" placeholder="Ex: hôtels Malaga, actualité Optima France…">
+            <button class="btn" id="search-go">Rechercher</button>
+          </div>
+        </div>
+        <div id="search-results"></div>
+      </div>
+
+      <!-- PARAMÈTRES -->
+      <div class="view" id="view-params">
+        <h2>Paramètres</h2>
+        <div class="card">
+          <div class="muted" style="margin-bottom:8px">Ajouter un fait à ton profil</div>
+          <div class="form-grid">
+            <select class="field" id="fact-category">
+              <option value="preference">Préférence</option>
+              <option value="habitude">Habitude</option>
+              <option value="psychologique">Psychologique</option>
+              <option value="sante">Santé</option>
+              <option value="metabolisme">Métabolisme</option>
+              <option value="autre">Autre</option>
+            </select>
+            <input class="field" id="fact-text" placeholder="Ex: préfère les rendez-vous le matin">
+            <button class="btn" id="fact-add">Ajouter</button>
+          </div>
+        </div>
+        <div id="profile-list"></div>
+      </div>
+
+    </div>
+
+    <div class="tabbar">
+      <button class="tab-btn active" data-view="chat"><span class="ic">💬</span>Chat</button>
+      <button class="tab-btn" data-view="budget"><span class="ic">💶</span>Budget</button>
+      <button class="tab-btn" data-view="agenda"><span class="ic">🗓️</span>Agenda</button>
+      <button class="tab-btn" data-view="sante"><span class="ic">🩺</span>Santé</button>
+      <button class="tab-btn" data-view="actu"><span class="ic">📰</span>Actu</button>
+      <button class="tab-btn" data-view="params"><span class="ic">⚙️</span>Réglages</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+let TOKEN = localStorage.getItem('sofy_token') || null;
+
+function api(path, opts = {}) {
+  return fetch('/api/' + path, {
+    ...opts,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(TOKEN ? { Authorization: 'Bearer ' + TOKEN } : {}),
+      ...(opts.headers || {}),
+    },
+    body: opts.body ? JSON.stringify(opts.body) : undefined,
+  }).then(async (r) => {
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || 'Erreur serveur');
+    return data;
+  });
+}
+
+// ---------- Auth ----------
+function showApp() {
+  $('#login').style.display = 'none';
+  $('#app').style.display = 'block';
+  loadChat();
+}
+if (TOKEN) showApp();
+
+$('#login-btn').onclick = async () => {
+  $('#login-err').style.display = 'none';
+  try {
+    const { token } = await api('auth', { method: 'POST', body: { password: $('#password').value } });
+    TOKEN = token;
+    localStorage.setItem('sofy_token', token);
+    showApp();
+  } catch (e) {
+    $('#login-err').textContent = e.message;
+    $('#login-err').style.display = 'block';
+  }
+};
+$('#logout-btn').onclick = () => { localStorage.removeItem('sofy_token'); location.reload(); };
+
+// ---------- Tabs ----------
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+    btn.classList.add('active');
+    $('#view-' + btn.dataset.view).classList.add('on');
+    if (btn.dataset.view === 'budget') loadBudget();
+    if (btn.dataset.view === 'agenda') loadAgenda();
+    if (btn.dataset.view === 'sante') loadHealth();
+    if (btn.dataset.view === 'params') loadProfile();
+  };
+});
+
+// ---------- Chat ----------
+async function loadChat() {
+  const { messages } = await api('chat-history?limit=50').catch(() => ({ messages: [] }));
+  $('#chat-log').innerHTML = messages.map(m => `<div class="msg ${m.role}">${escapeHtml(m.content)}</div>`).join('');
+  $('#chat-log').scrollTop = 1e9;
+}
+$('#chat-send').onclick = sendChat;
+$('#chat-input').addEventListener('keydown', e => { if (e.key === 'Enter') sendChat(); });
+async function sendChat() {
+  const input = $('#chat-input');
+  const message = input.value.trim();
+  if (!message) return;
+  input.value = '';
+  $('#chat-log').insertAdjacentHTML('beforeend', `<div class="msg user">${escapeHtml(message)}</div>`);
+  $('#chat-log').scrollTop = 1e9;
+  try {
+    const { reply } = await api('chat', { method: 'POST', body: { message } });
+    $('#chat-log').insertAdjacentHTML('beforeend', `<div class="msg assistant">${escapeHtml(reply)}</div>`);
+  } catch (e) {
+    $('#chat-log').insertAdjacentHTML('beforeend', `<div class="msg assistant">⚠️ ${escapeHtml(e.message)}</div>`);
+  }
+  $('#chat-log').scrollTop = 1e9;
+}
+
+// ---------- Budget ----------
+async function loadBudget() {
+  const { transactions, balance } = await api('budget').catch(() => ({ transactions: [], balance: 0 }));
+  $('#budget-balance').textContent = balance.toFixed(2) + ' €';
+  $('#budget-count').textContent = transactions.length + ' mvts';
+  $('#tx-list').innerHTML = transactions.slice(0, 30).map(t => `
+    <div class="card row">
+      <div>
+        <div>${escapeHtml(t.label)}</div>
+        <div class="muted">${t.tx_date?.slice(0,10) || ''} · ${t.entity || 'Non classé'}</div>
+      </div>
+      <div style="font-weight:700;color:${t.amount < 0 ? 'var(--danger)' : 'var(--ok)'}">${Number(t.amount).toFixed(2)} €</div>
+    </div>`).join('');
+}
+$('#tx-add').onclick = async () => {
+  await api('budget', { method: 'POST', body: {
+    tx_date: $('#tx-date').value, label: $('#tx-label').value,
+    amount: parseFloat($('#tx-amount').value), entity: $('#tx-entity').value,
+  }});
+  $('#tx-label').value = ''; $('#tx-amount').value = '';
+  loadBudget();
+};
+
+// ---------- Agenda ----------
+async function loadAgenda() {
+  const { events } = await api('agenda').catch(() => ({ events: [] }));
+  $('#agenda-list').innerHTML = events.map(e => `
+    <div class="card">
+      <div style="font-weight:600">${escapeHtml(e.title)}</div>
+      <div class="muted">${new Date(e.starts_at).toLocaleString('fr-FR')}${e.location ? ' · ' + escapeHtml(e.location) : ''}</div>
+    </div>`).join('') || '<p class="muted">Rien de prévu.</p>';
+}
+$('#ev-add').onclick = async () => {
+  await api('agenda', { method: 'POST', body: {
+    title: $('#ev-title').value, starts_at: $('#ev-start').value, location: $('#ev-location').value,
+  }});
+  $('#ev-title').value = ''; $('#ev-location').value = '';
+  loadAgenda();
+};
+
+// ---------- Santé ----------
+async function loadHealth() {
+  const { logs } = await api('health').catch(() => ({ logs: [] }));
+  $('#health-list').innerHTML = logs.map(l => `
+    <div class="card row">
+      <div class="muted">${l.log_date?.slice(0,10)} · ${l.metric}</div>
+      <div style="font-weight:600">${l.value_num ?? l.value_text ?? ''}</div>
+    </div>`).join('') || '<p class="muted">Aucune donnée pour l\\'instant.</p>';
+}
+$('#health-add').onclick = async () => {
+  const metric = $('#health-metric').value;
+  const raw = $('#health-value').value;
+  const isNum = !isNaN(parseFloat(raw)) && metric !== 'note_libre';
+  await api('health', { method: 'POST', body: {
+    metric, value_num: isNum ? parseFloat(raw) : null, value_text: isNum ? null : raw,
+  }});
+  $('#health-value').value = '';
+  loadHealth();
+};
+
+// ---------- Actualité / recherche ----------
+$('#search-go').onclick = async () => {
+  $('#search-results').innerHTML = '<p class="muted">Recherche…</p>';
+  try {
+    const { results } = await api('search', { method: 'POST', body: { query: $('#search-q').value, type: 'news' } });
+    const items = results.news_results || results.organic_results || [];
+    $('#search-results').innerHTML = items.slice(0, 8).map(r => `
+      <div class="card">
+        <a href="${r.link}" target="_blank" style="font-weight:600;color:var(--ink)">${escapeHtml(r.title)}</a>
+        <div class="muted">${escapeHtml(r.snippet || r.source?.name || '')}</div>
+      </div>`).join('') || '<p class="muted">Rien trouvé.</p>';
+  } catch (e) {
+    $('#search-results').innerHTML = `<p class="muted">⚠️ ${escapeHtml(e.message)}</p>`;
+  }
+};
+
+// ---------- Profil ----------
+async function loadProfile() {
+  const { facts } = await api('profile').catch(() => ({ facts: [] }));
+  $('#profile-list').innerHTML = facts.map(f => `
+    <div class="card row">
+      <div>
+        <span class="pill">${f.category}</span>
+        <div style="margin-top:6px">${escapeHtml(f.fact)}</div>
+      </div>
+    </div>`).join('') || '<p class="muted">Profil vide pour le moment.</p>';
+}
+$('#fact-add').onclick = async () => {
+  await api('profile', { method: 'POST', body: { category: $('#fact-category').value, fact: $('#fact-text').value } });
+  $('#fact-text').value = '';
+  loadProfile();
+};
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "sofy-assistant",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Agent personnel de Didier Ampiot — chat, budget, agenda, santé, actualité. Stack identique à sofy-sdr-tool (Vercel serverless + Neon Postgres).",
+  "scripts": {
+    "dev": "vercel dev",
+    "db:init": "node scripts/init-db.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.32.1",
+    "@neondatabase/serverless": "^0.10.4",
+    "jsonwebtoken": "^9.0.2",
+    "csv-parse": "^5.5.6"
+  }
+}
